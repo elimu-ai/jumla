@@ -18,10 +18,14 @@ android {
         debug {
             applicationIdSuffix ".debug"
             versionNameSuffix "-debug"
+            manifestPlaceholders = [contentProviderApplicationId: "ai.elimu.content_provider.debug"]
+            buildConfigField("String", "CONTENT_PROVIDER_APPLICATION_ID", '"ai.elimu.content_provider.debug"')
         }
 
         release {
             minifyEnabled false
+            manifestPlaceholders = [contentProviderApplicationId: "ai.elimu.content_provider"]
+            buildConfigField("String", "CONTENT_PROVIDER_APPLICATION_ID", '"ai.elimu.content_provider"')
         }
     }
 
@@ -32,6 +36,7 @@ android {
 
     buildFeatures {
         compose true
+        buildConfig true
     }
 
     kotlinOptions {
@@ -42,10 +47,16 @@ android {
 dependencies {
     implementation platform(libs.androidx.compose.bom)
 
+    implementation libs.elimu.content.provider // https://jitpack.io/#ai.elimu/content-provider
+
     implementation libs.androidx.activity.compose
     implementation libs.androidx.compose.material3
     implementation libs.androidx.compose.ui
     implementation libs.androidx.compose.ui.tooling.preview
+    implementation libs.androidx.lifecycle.viewmodel.compose
+    implementation libs.androidx.lifecycle.runtime.compose
 
     debugImplementation libs.androidx.compose.ui.tooling
+
+    testImplementation libs.junit
 }
