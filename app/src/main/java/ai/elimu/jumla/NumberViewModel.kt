@@ -1,6 +1,8 @@
 package ai.elimu.jumla
 
+import ai.elimu.analytics.utils.LearningEventUtil
 import ai.elimu.content_provider.utils.ContentProviderUtil
+import ai.elimu.model.v2.enums.content.NumeracySkill
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -13,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 sealed interface NumberUiState {
     data object Loading : NumberUiState
@@ -29,10 +32,16 @@ class NumberViewModel(application: Application) : AndroidViewModel(application) 
 
     private var loadJob: Job? = null
 
+    private var reportedValue: Int? = null
+
     fun load() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _uiState.value = withContext(Dispatchers.IO) { fetchLowestNumber() }
+            val newUiState = withContext(Dispatchers.IO) { fetchLowestNumber() }
+            _uiState.value = newUiState
+            if (newUiState is NumberUiState.Success) {
+                reportLearningEvent(newUiState.value)
+            }
         }
     }
 
@@ -57,6 +66,19 @@ class NumberViewModel(application: Application) : AndroidViewModel(application) 
             Log.e(TAG, "Failed to load numbers", e)
             NumberUiState.Error
         }
+    }
+
+    /** Reports to elimu.ai Analytics that the number was presented, once per number. */
+    private fun reportLearningEvent(value: Int) {
+        if (value == reportedValue) return
+        reportedValue = value
+
+        LearningEventUtil.reportNumeracyLearningEvent(
+            numeracySkill = NumeracySkill.NUMBER_IDENTIFICATION,
+            additionalData = JSONObject().put("number_value", value),
+            context = getApplication(),
+            analyticsApplicationId = BuildConfig.ANALYTICS_APPLICATION_ID
+        )
     }
 
     private companion object {
